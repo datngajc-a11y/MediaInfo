@@ -1336,11 +1336,13 @@ This is a limitation of the Apple API.
 
 # Build from source
 
-For a local Apple Silicon Release build, use full Xcode (tested with 27.2), its command line tools and Homebrew. Choose a checkout path without spaces. The submodule commits pin the library releases. The Makefiles no longer switch branches or force checkouts.
+For a local Apple Silicon Release build, use full Xcode (tested with 27.2), its command line tools and Homebrew. Choose a checkout path without spaces. The submodule commits pin the library releases. Fresh clones use shallow submodules by default. The command below also limits the main repository to the latest commit. Skip both submodule flags if you only want to read the Swift code. GitHub source ZIPs omit submodule contents.
+
+FFmpeg builds with GPL and nonfree options disabled. Use a fresh DerivedData directory when switching from the earlier build so Xcode cannot reuse the old static libraries.
 
 ```sh
 brew install autoconf automake libtool cmake nasm pkgconf gettext
-git clone --branch fix/native-volume-icons --recurse-submodules https://github.com/datngajc-a11y/MediaInfo.git MediaInfo-native-icons
+git clone --depth 1 --branch fix/native-volume-icons --recurse-submodules --shallow-submodules --jobs 5 https://github.com/datngajc-a11y/MediaInfo.git MediaInfo-native-icons
 cd MediaInfo-native-icons
 export PATH="$(brew --prefix)/bin:$(brew --prefix gettext)/bin:$PATH"
 xcodebuild -project MediaInfo.xcodeproj -scheme MediaInfo -configuration Release \
@@ -1350,7 +1352,15 @@ xcodebuild -project MediaInfo.xcodeproj -scheme MediaInfo -configuration Release
 codesign --verify --deep --strict ../MediaInfoDerivedData/Build/Products/Release/MediaInfoEx.app
 ```
 
-The product is MediaInfoEx.app. This command uses ad hoc signing for local use. Distribution requires separate signing and licensing review. For an existing checkout, preserve local submodule edits before running `git submodule sync --recursive` and `git submodule update --init --recursive`.
+The product is MediaInfoEx.app. This command uses ad hoc signing for local use. Distribution requires separate signing and licensing review. For a shallow checkout, update with the following commands after saving any local edits.
+
+```sh
+git pull --ff-only --no-recurse-submodules
+git submodule sync --recursive
+git submodule update --init --recursive --depth 1 --jobs 5
+```
+
+These commands do not reclaim previously downloaded history. Existing full clones can keep using ordinary submodule updates. Skip the depth option if you need full history.
 
 To test, enable the MediaInfo Finder extension in System Settings and automatic external disk monitoring in MediaInfo. Mount a drive and check its icon and the contextual menu for a supported file inside a visible folder. Add another folder and check again after the next refresh.
 

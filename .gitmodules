@@ -1,27 +1,36 @@
 [submodule "ffmpeg"]
 	path = dependencies/ffmpeg
 	url = https://github.com/FFmpeg/FFmpeg.git
+	shallow = true
 [submodule "libwebp"]
 	path = dependencies/libwebp
 	url = https://chromium.googlesource.com/webm/libwebp
+	shallow = true
 [submodule "libpng"]
 	path = dependencies/libpng
 	url = https://github.com/pnggroup/libpng
+	shallow = true
 [submodule "libarchive"]
 	path = dependencies/libarchive
 	url = https://github.com/libarchive/libarchive
+	shallow = true
 [submodule "lz4"]
 	path = dependencies/lz4
 	url = https://github.com/lz4/lz4
+	shallow = true
 [submodule "libb2"]
 	path = dependencies/libb2
 	url = https://github.com/BLAKE2/libb2
+	shallow = true
 [submodule "zstd"]
 	path = dependencies/zstd
 	url = https://github.com/facebook/zstd
+	shallow = true
 [submodule "dependencies/libjpeg-turbo"]
 	path = dependencies/libjpeg-turbo
 	url = https://github.com/libjpeg-turbo/libjpeg-turbo
+	shallow = true
 [submodule "dependencies/xz"]
 	path = dependencies/xz
 	url = https://github.com/tukaani-project/xz.git
+	shallow = true
