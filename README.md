@@ -1336,14 +1336,15 @@ This is a limitation of the Apple API.
 
 # Build from source
 
-For a local Apple Silicon Release build, use full Xcode (tested with 27.2), its command line tools and Homebrew. Choose a checkout path without spaces. The submodule commits pin the library releases. Fresh clones use shallow submodules by default. The command below also limits the main repository to the latest commit. Skip both submodule flags if you only want to read the Swift code. GitHub source ZIPs omit submodule contents.
+For a local Apple Silicon Release build, use full Xcode (tested with 27.2), its command line tools and Homebrew. Choose a checkout path without spaces. The submodule commits pin the library releases. For the smallest checkout, clone without recursion and use the script below. It fetches one exact commit per dependency. A recursive clone can also fetch the default branch of each library before checking out the pinned commit. Skip the script if you only want to read Swift code. GitHub source ZIPs omit submodule contents.
 
 FFmpeg builds with GPL and nonfree options disabled. Use a fresh DerivedData directory when switching from the earlier build so Xcode cannot reuse the old static libraries.
 
 ```sh
 brew install autoconf automake libtool cmake nasm pkgconf gettext
-git clone --depth 1 --branch fix/native-volume-icons --recurse-submodules --shallow-submodules --jobs 5 https://github.com/datngajc-a11y/MediaInfo.git MediaInfo-native-icons
+git clone --depth 1 --branch fix/native-volume-icons --no-recurse-submodules https://github.com/datngajc-a11y/MediaInfo.git MediaInfo-native-icons
 cd MediaInfo-native-icons
+sh scripts/fetch-dependencies.sh
 export PATH="$(brew --prefix)/bin:$(brew --prefix gettext)/bin:$PATH"
 xcodebuild -project MediaInfo.xcodeproj -scheme MediaInfo -configuration Release \
   -destination 'platform=macOS,arch=arm64' -derivedDataPath "$PWD/../MediaInfoDerivedData" \

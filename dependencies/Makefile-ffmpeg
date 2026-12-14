@@ -80,7 +80,7 @@ else
 endif
 endif
 
-libraries = ${BUILD_DIR}/ffmpeg/libavcodec.a ${BUILD_DIR}/ffmpeg/libavfilter.a ${BUILD_DIR}/ffmpeg/libavformat.a ${BUILD_DIR}/ffmpeg/libavutil.a ${BUILD_DIR}/ffmpeg/libpostproc.a ${BUILD_DIR}/ffmpeg/libswresample.a ${BUILD_DIR}/ffmpeg/libswscale.a
+libraries = ${BUILD_DIR}/ffmpeg/libavcodec.a ${BUILD_DIR}/ffmpeg/libavfilter.a ${BUILD_DIR}/ffmpeg/libavformat.a ${BUILD_DIR}/ffmpeg/libavutil.a ${BUILD_DIR}/ffmpeg/libswresample.a ${BUILD_DIR}/ffmpeg/libswscale.a
 
 check_arch :
 # 	@echo NATIVE_ARCH IS $(NATIVE_ARCH)
