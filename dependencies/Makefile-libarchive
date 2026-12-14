@@ -28,7 +28,7 @@ endif
 ONLY_ACTIVE_ARCH ?= NO
 NATIVE_ARCH ?= $(shell uname -m)
 VALID_ARCHS = x86_64 arm64
-N_CPU = $(shell sysctl -n hw.physicalcpu)
+N_CPU = $(shell sysctl -n hw.physicalcpu 2>/dev/null || echo 6)
 
 unexport INSTALL_DIR
 
@@ -86,7 +86,7 @@ liblz4 : ${BUILD_DIR}/liblz4/liblz4.a
 ${BUILD_DIR}/liblz4/liblz4.a : 
 	@echo ""
 	@echo "${bold}Creating liblz4…${normal}"
-	${MAKE} -f Makefile-liblz4
+	${MAKE} -f dependencies/Makefile-liblz4
 #	$(error "liblz4 not found on $@ !")
 
 # Check if the lib bb2 exists.
@@ -94,7 +94,7 @@ libb2 : ${BUILD_DIR}/libb2/libb2.a
 ${BUILD_DIR}/libb2/libb2.a : 
 	@echo ""
 	@echo "${bold}Creating libb2…${normal}"
-	${MAKE} -f Makefile-libb2
+	${MAKE} -f dependencies/Makefile-libb2
 #	$(error "libb2 not found on $@ !")
 
 # Check if the lib zstd exists.
@@ -102,7 +102,7 @@ libzstd : ${BUILD_DIR}/libzstd/libzstd.a
 ${BUILD_DIR}/libzstd/libzstd.a : 
 	@echo ""
 	@echo "${bold}Creating libzstd…${normal}"
-	${MAKE} -f Makefile-libzstd
+	${MAKE} -f dependencies/Makefile-libzstd
 #	$(error "libzstd not found on $@ !")
 
 # Check if the lib lzma exists.
@@ -110,7 +110,7 @@ liblzma : ${BUILD_DIR}/liblzma/lib/liblzma.a
 ${BUILD_DIR}/liblzma/lib/liblzma.a :
 	@echo ""
 	@echo "${bold}Creating liblzma…${normal}"
-	${MAKE} -f Makefile-liblzma
+	${MAKE} -f dependencies/Makefile-liblzma
 #	$(error "liblzma not found on $@ !")
 
 clean:
@@ -119,16 +119,7 @@ clean:
 	@rm -rf "${BUILD_DIR}/libarchive/" 2> /dev/null
 	@echo ""
 
-git : ${SOURCE_ROOT}/libarchive/configure.ac
-# @echo "check tag…"
-ifneq ($(shell git -C "${SOURCE_ROOT}/libarchive" describe --tags | xargs), $(ARCHIVE_VERSION))
-	git -C "${SOURCE_ROOT}/libarchive" checkout master
-	git -C "${SOURCE_ROOT}/libarchive" pull
-	@echo "Checkout git to tag ${ARCHIVE_VERSION}"
-	git -C "${SOURCE_ROOT}/libarchive" checkout "${ARCHIVE_VERSION}" --force
-else
-	@echo "GIT TAG:     ${bold}${ARCHIVE_VERSION}${normal}"
-endif
+git : ${SOURCE_ROOT}/libarchive/configure
 
 libarchive: git $(makefiles) ${BUILD_DIR}/libarchive/libarchive.a
 
@@ -137,15 +128,12 @@ ${BUILD_DIR}/libarchive/libarchive.a : source-libarchive
 # Check if the source files are presents.
 source-libarchive : autogen git
 
-${SOURCE_ROOT}/libarchive/configure.ac :
-	@echo "${bold}Submodule update…${normal}"
-	git -C "${SOURCE_ROOT}" submodule update --init && git -C
 
 # Autogen
 ${SOURCE_ROOT}/libarchive/configure :
 	@echo ""
 	@echo "${bold}Autogen configuration files…${normal}"
-	cd "${SOURCE_ROOT}/libarchive" && PATH="/opt/homebrew/bin:usr/local/bin:${PATH}" sh ./build/autogen.sh
+	cd "${SOURCE_ROOT}/libarchive" && PATH="/opt/homebrew/bin:/usr/local/bin:${PATH}" sh ./build/autogen.sh
 
 autogen:
 ifeq (, $(shell PATH="/opt/homebrew/bin:/usr/local/bin:${PATH}" which autoreconf))
@@ -178,7 +166,7 @@ $(makefiles) :
 	@echo ""
 	@echo "${bold}libarchive ${ARCHIVE_VERSION} configuration for ${ARCH} platform…${normal}"
 	@mkdir -p "${LIBARCHIVE_INSTALL_DIR}"
-	@cd "${LIBARCHIVE_INSTALL_DIR}" && CFLAGS="${CFLAGS}" LDFLAGS="${LDFLAGS}" CC="/usr/bin/cc -target ${ARCH}-apple-macos" PATH="/opt/homebrew/bin:/usr/local/bin:${PATH}" ${SOURCE_ROOT}/libarchive/configure --host=${HOST} --prefix="${LIBARCHIVE_INSTALL_DIR}" --enable-shared=no --enable-static=yes --disable-bsdtar
+	@cd "${LIBARCHIVE_INSTALL_DIR}" && CFLAGS="${CFLAGS}" LDFLAGS="${LDFLAGS}" CC="/usr/bin/cc -target ${ARCH}-apple-macos" PATH="/opt/homebrew/bin:/usr/local/bin:${PATH}" lt_cv_sys_max_cmd_len=65536 ${SOURCE_ROOT}/libarchive/configure --host=${HOST} --prefix="${LIBARCHIVE_INSTALL_DIR}" --enable-shared=no --enable-static=yes --disable-bsdtar
 
 # Build the library for a CPU architecture.
 $(libarchive_files) : 

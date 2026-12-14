@@ -28,7 +28,7 @@ endif
 ONLY_ACTIVE_ARCH ?= NO
 NATIVE_ARCH ?= $(shell uname -m)
 VALID_ARCHS = x86_64 arm64
-N_CPU = $(shell sysctl -n hw.physicalcpu)
+N_CPU = $(shell sysctl -n hw.physicalcpu 2>/dev/null || echo 6)
 
 unexport INSTALL_DIR
 
@@ -86,7 +86,7 @@ liblz4 : ${BUILD_DIR}/liblz4/liblz4.a
 ${BUILD_DIR}/liblz4/liblz4.a : 
 	@echo ""
 	@echo "${bold}Creating liblz4…${normal}"
-	${MAKE} -f Makefile-liblz4
+	${MAKE} -f dependencies/Makefile-liblz4
 #	$(error "liblz4 not found on $@ !")
 
 clean:
@@ -96,31 +96,19 @@ clean:
 	@echo ""
 
 # Checkout the repository tag.
-git : ${SOURCE_ROOT}/zstd/Makefile
-# @echo "check tag…"
-ifneq ($(shell git -C "${SOURCE_ROOT}/libb2" describe --tags | xargs), ${B2_VERSION})
-	git -C "${SOURCE_ROOT}/libb2" checkout master
-	git -C "${SOURCE_ROOT}/libb2" pull
-	@echo "${bold}Checkout git to tag ${B2_VERSION}${normal}"
-	git -C "${SOURCE_ROOT}/libb2" checkout "${B2_VERSION}" --force
-else
-	@echo "GIT TAG:     ${bold}${B2_VERSION}${normal}"
-endif
+git : ${SOURCE_ROOT}/libb2/configure.ac
 
 libb2: git ${BUILD_DIR}/libb2/libb2.a
 
 # Check if the source files are presents.
 source-b2 : autogen ${SOURCE_ROOT}/libb2/configure.ac ${SOURCE_ROOT}/libb2/configure
 
-${SOURCE_ROOT}/libb2/configure.ac :
-	@echo "${bold}Submodule update…${normal}"
-	git -C "${SOURCE_ROOT}" submodule update --init && git -C "${SOURCE_ROOT}/libb2" checkout "${B2_VERSION}" --force
 
 # Autogen
 ${SOURCE_ROOT}/libb2/configure : 
 	@echo ""
 	@echo "${bold}Autogen configuration files…${normal}"
-	cd "${SOURCE_ROOT}/libb2" && PATH="/opt/homebrew/bin:usr/local/bin:${PATH}" sh ./autogen.sh
+	cd "${SOURCE_ROOT}/libb2" && PATH="/opt/homebrew/bin:/usr/local/bin:${PATH}" sh ./autogen.sh
 
 autogen:
 ifeq (, $(shell PATH="/opt/homebrew/bin:/usr/local/bin:${PATH}" which autoreconf))
@@ -152,7 +140,7 @@ $(makefiles) :
 	@echo ""
 	@echo "${bold}libb2 ${B2_VERSION} configuration for ${ARCH} platform…${normal}"
 	@mkdir -p "${B2_INSTALL_DIR}"
-	@cd "${B2_INSTALL_DIR}" && CFLAGS="${CFLAGS}" LDFLAGS="${LDFLAGS}" CC="/usr/bin/cc -target ${ARCH}-apple-macos" PATH="/opt/homebrew/bin:/usr/local/bin:${PATH}" ${SOURCE_ROOT}/libb2/configure --host=${HOST} --prefix="${B2_INSTALL_DIR}" --enable-shared=no --enable-static=yes
+	@cd "${B2_INSTALL_DIR}" && CFLAGS="${CFLAGS}" LDFLAGS="${LDFLAGS}" CC="/usr/bin/cc -target ${ARCH}-apple-macos" PATH="/opt/homebrew/bin:/usr/local/bin:${PATH}" lt_cv_sys_max_cmd_len=65536 ${SOURCE_ROOT}/libb2/configure --host=${HOST} --prefix="${B2_INSTALL_DIR}" --enable-shared=no --enable-static=yes
 	${MAKE} -C "${B2_INSTALL_DIR}" -j${N_CPU} clean
 
 # Build the library for a CPU architecture.

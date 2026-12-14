@@ -28,7 +28,7 @@ endif
 ONLY_ACTIVE_ARCH ?= NO
 NATIVE_ARCH ?= $(shell uname -m)
 VALID_ARCHS = x86_64 arm64
-N_CPU = $(shell sysctl -n hw.physicalcpu)
+N_CPU = $(shell sysctl -n hw.physicalcpu 2>/dev/null || echo 6)
 
 unexport INSTALL_DIR
 
@@ -90,23 +90,11 @@ clean:
 # main libraty
 liblzma: git $(makefiles) ${BUILD_DIR}/liblzma/lib/liblzma.a
 
-git : ${SOURCE_ROOT}/xz/configure.ac ${SOURCE_ROOT}/xz/configure
-# @echo "check tag…"
-ifneq ($(shell git -C "${SOURCE_ROOT}/xz" describe --tags | xargs), $(XZ_VERSION))
-	git -C "${SOURCE_ROOT}/xz" checkout master
-	git -C "${SOURCE_ROOT}/xz" pull
-	@echo "${bold}Checkout git to tag ${XZ_VERSION}${normal}"
-	git -C "${SOURCE_ROOT}/xz" checkout "${XZ_VERSION}" --force
-else
-	@echo "GIT TAG:     ${bold}${XZ_VERSION}${normal}"
-endif
+git : ${SOURCE_ROOT}/xz/configure
 
 # Check if the source files are presents.
 source-liblzma : autogen git
 
-${SOURCE_ROOT}/xz/configure.ac :
-	@echo "${bold}Submodule update…${normal}"
-	git -C "${SOURCE_ROOT}" submodule update --init --checkout --force
 
 # Autogen
 ${SOURCE_ROOT}/xz/configure :
@@ -115,7 +103,7 @@ ${SOURCE_ROOT}/xz/configure :
 	cd "${SOURCE_ROOT}/xz" && PATH="/opt/homebrew/bin:/usr/local/bin:${PATH}" sh ./autogen.sh --no-po4a --no-doxygen
 
 autogen:
-ifeq (, $(shell PATH="/opt/homebrew/bin:usr/local/bin:${PATH}" which autoreconf))
+ifeq (, $(shell PATH="/opt/homebrew/bin:/usr/local/bin:${PATH}" which autoreconf))
 		$(error ${bold}No autoreconf in PATH${normal} ($(PATH)), ${bold}try install autogen tools with homebrew${normal})
 endif
 
@@ -140,7 +128,7 @@ $(makefiles) &:
 	@echo ""
 	@echo "${bold}liblzma ${XZ_VERSION} configuration for ${ARCH} platform…${normal}"
 	@mkdir -p "${BUILD_DIR}/liblzma/${ARCH}"
-	@cd "${BUILD_DIR}/liblzma/${ARCH}" && CFLAGS="${CFLAGS}" LDFLAGS="${LDFLAGS}" CC="/usr/bin/cc -target ${ARCH}-apple-macos" PATH="/opt/homebrew/bin:/usr/local/bin:${PATH}" ${SOURCE_ROOT}/xz/configure --host=${HOST} --prefix="${BUILD_DIR}/liblzma/${ARCH}" --enable-shared=no --enable-static=yes
+	@cd "${BUILD_DIR}/liblzma/${ARCH}" && CFLAGS="${CFLAGS}" LDFLAGS="${LDFLAGS}" CC="/usr/bin/cc -target ${ARCH}-apple-macos" PATH="/opt/homebrew/bin:/usr/local/bin:${PATH}" lt_cv_sys_max_cmd_len=65536 ${SOURCE_ROOT}/xz/configure --host=${HOST} --prefix="${BUILD_DIR}/liblzma/${ARCH}" --enable-shared=no --enable-static=yes
 	${MAKE} -C "${BUILD_DIR}/liblzma/${ARCH}" -j${N_CPU} clean
 
 # Build the library for a CPU architecture.

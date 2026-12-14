@@ -17,6 +17,14 @@ class FinderSync: FIFinderSync {/*
     var settings: Settings = Settings.getStandardSettings()
     var badgeIdentifiers: [String: (NSImage, String)] = [:]
     
+    // Avoid registering external volume roots directly with Finder Sync.
+    private var externalMonitorFolders = Set<URL>()
+    private var externalMonitorTimer: Timer?
+    private var externalMonitorRequest = 0
+    private var externalMonitorInFlight = false
+    private var externalMonitorRescan = false
+    private var externalMonitorReady = false
+
     override init() {
         super.init()
         
@@ -53,29 +61,102 @@ class FinderSync: FIFinderSync {/*
     }
     
     deinit {
+        externalMonitorTimer?.invalidate()
         DistributedNotificationCenter.default().removeObserver(self, name: .MediaInfoSettingsChanged, object: nil)
         NSWorkspace.shared.notificationCenter.removeObserver(self, name: NSWorkspace.didMountNotification, object: nil)
         NSWorkspace.shared.notificationCenter.removeObserver(self, name: NSWorkspace.didUnmountNotification, object: nil)
     }
     
     @objc func handleMount(_ notification: NSNotification) {
-        guard self.settings.handleExternalDisk, let volumeURL = notification.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL else {
-            return
-        }
-        let finderSync = FIFinderSyncController.default()
-        finderSync.directoryURLs.insert(volumeURL)
+        DispatchQueue.main.async { [weak self] in self?.scanExternalMonitorFolders() }
     }
-    
+
     @objc func handleUnmount(_ notification: NSNotification) {
-        guard self.settings.handleExternalDisk else {
-            return
-        }
-        let finderSync = FIFinderSyncController.default()
-        if let volumeURL = notification.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL, finderSync.directoryURLs.contains(volumeURL) {
-            finderSync.directoryURLs.remove(volumeURL)
+        let root = (notification.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL)?.standardizedFileURL.path
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            if let root = root {
+                self.externalMonitorFolders = self.externalMonitorFolders.filter {
+                    !$0.path.hasPrefix(root + "/")
+                }
+                self.applyMonitorFolders()
+            }
+            self.scanExternalMonitorFolders()
         }
     }
-    
+
+    private func applyMonitorFolders() {
+        guard externalMonitorReady else { return }
+        var folders = Set(settings.folders)
+        if settings.handleExternalDisk {
+            // Also ignore any manually registered /Volumes or volume roots in auto mode.
+            folders = folders.filter { url in
+                let parts = url.standardizedFileURL.pathComponents
+                return !(parts.count >= 2 && parts.count <= 3 && parts[1] == "Volumes")
+            }
+            folders.formUnion(externalMonitorFolders)
+        }
+        let controller = FIFinderSyncController.default()
+        if controller.directoryURLs != folders {
+            controller.directoryURLs = folders
+        }
+    }
+
+    private func scanExternalMonitorFolders() {
+        guard externalMonitorReady, settings.handleExternalDisk else { return }
+        if externalMonitorInFlight {
+            externalMonitorRescan = true
+            return
+        }
+        externalMonitorRequest += 1
+        let request = externalMonitorRequest
+        externalMonitorInFlight = true
+        externalMonitorRescan = false
+        HelperWrapper.getExternalMonitorPaths { [weak self] paths in
+            DispatchQueue.main.async {
+                guard let self = self, self.externalMonitorRequest == request else { return }
+                self.externalMonitorInFlight = false
+                // If a mount/unmount happened during discovery, discard stale results.
+                if self.externalMonitorRescan {
+                    self.scanExternalMonitorFolders()
+                    return
+                }
+                guard self.settings.handleExternalDisk, let paths = paths else { return }
+                self.externalMonitorFolders = Set(paths.map { URL(fileURLWithPath: $0, isDirectory: true) })
+                self.applyMonitorFolders()
+            }
+        }
+        // Do not let a stuck XPC request prevent future refreshes forever.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in
+            guard let self = self, self.externalMonitorRequest == request, self.externalMonitorInFlight else { return }
+            self.externalMonitorRequest += 1
+            self.externalMonitorInFlight = false
+            self.externalMonitorRescan = false
+        }
+    }
+
+    private func configureExternalMonitor() {
+        externalMonitorReady = true
+        if settings.handleExternalDisk {
+            if externalMonitorTimer == nil {
+                externalMonitorTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+                    self?.scanExternalMonitorFolders()
+                }
+                externalMonitorTimer?.tolerance = 10
+            }
+            applyMonitorFolders()
+            scanExternalMonitorFolders()
+        } else {
+            externalMonitorTimer?.invalidate()
+            externalMonitorTimer = nil
+            externalMonitorRequest += 1
+            externalMonitorInFlight = false
+            externalMonitorRescan = false
+            externalMonitorFolders.removeAll()
+            applyMonitorFolders()
+        }
+    }
+
     func convertNetworkSharedUrl(_ url: URL) -> URL? {
         var mountPath: URL?
         var testUrl = url.standardizedFileURL
@@ -107,43 +188,15 @@ class FinderSync: FIFinderSync {/*
     }
     
     func refreshSettings() {
-        HelperWrapper.getSettings() { settings in
-            os_log("MediaInfo FinderSync - Settings fetched.", log: .finderExtension, type: .debug)
-            self.settings = settings
-            
-            // Set up the directory we are syncing.
-            
-            // let folders = Set(settings.folders.map({ self.convertNetworkSharedUrl($0) ?? $0 }))
-            var folders = Set(settings.folders)
-            
-            if settings.handleExternalDisk {
-                let keys: [URLResourceKey] = [.volumeNameKey, .volumeIsRemovableKey, .volumeIsEjectableKey]
-                if let paths = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) {
-                    for url in paths {
-                        let components = url.pathComponents
-                        if components.count > 1 && components[1] == "Volumes" {
-                            folders.insert(url)
-                        }
-                    }
-                }
+        HelperWrapper.getSettings() { [weak self] settings in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                self.settings = settings
+                self.configureExternalMonitor()
             }
-            
-            os_log("MediaInfo FinderSync - Watching folders: \n%{private}@", log: OSLog.finderExtension, type: .info, folders.map({ $0.path }).joined(separator: "\n"))
-            
-            FIFinderSyncController.default().directoryURLs = folders
-            /*
-            for folder in folders {
-                // Force the request of read access.
-                if let dir = opendir(folder.path) {
-                    closedir(dir)
-                } else {
-                    NSLog("No access to %@", folder.path)
-                }
-            }
-            */
         }
     }
-    
+
     @objc func handleSettingsChanged(_ notification: Notification) {
         os_log("MediaInfo FinderSync - Refreshing settings…", log: .finderExtension, type: .debug)
         refreshSettings()

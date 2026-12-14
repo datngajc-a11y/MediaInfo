@@ -81,7 +81,7 @@ lz4 : ${BUILD_DIR}/liblz4/liblz4.a
 ${BUILD_DIR}/liblz4/liblz4.a : 
 	@echo ""
 	@echo "${bold}Creating liblz4…${normal}"
-	${MAKE} -f Makefile-liblz4
+	${MAKE} -f dependencies/Makefile-liblz4
 #	$(error "liblz4 not found on $@ !")
 
 clean:
@@ -97,20 +97,8 @@ libzstd: git ${BUILD_DIR}/libzstd/libzstd.a
 
 # Checkout the repository tag.
 git : ${SOURCE_ROOT}/zstd/Makefile
-# @echo "check tag…"
-ifneq ($(shell git -C "${SOURCE_ROOT}/zstd" describe --tags | xargs), ${ZSTD_VERSION})
-	git -C "${SOURCE_ROOT}/zstd" checkout master
-	git -C "${SOURCE_ROOT}/zstd" pull
-	@echo "${bold}Checkout git to tag ${ZSTD_VERSION}${normal}"
-	git -C "${SOURCE_ROOT}/zstd" checkout "${ZSTD_VERSION}" --force
-else
-	@echo "GIT TAG:     ${bold}${ZSTD_VERSION}${normal}"
-endif
 
 # Check if the source files are presents.
-${SOURCE_ROOT}/zstd/Makefile :
-	@echo "${bold}Submodule update…${normal}"
-	git -C "${SOURCE_ROOT}" submodule update --init zstd
 
 # Set Target-specific variables for arm64
 ${BUILD_DIR}/libzstd/arm64/lib/libzstd.a : ZSTD_INSTALL_DIR = ${BUILD_DIR}/libzstd/arm64

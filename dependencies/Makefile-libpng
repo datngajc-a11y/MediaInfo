@@ -28,7 +28,7 @@ endif
 ONLY_ACTIVE_ARCH ?= NO
 NATIVE_ARCH ?= $(shell uname -m)
 VALID_ARCHS = x86_64 arm64
-N_CPU = $(shell sysctl -n hw.physicalcpu)
+N_CPU = $(shell sysctl -n hw.physicalcpu 2>/dev/null || echo 6)
 
 unexport INSTALL_DIR
 
@@ -89,24 +89,12 @@ clean:
 
 
 git : ${SOURCE_ROOT}/libpng/configure.ac
-# @echo "check tag…"
-ifneq ($(shell git -C "${SOURCE_ROOT}/libpng" describe --tags | xargs), $(PNG_VERSION))
-	git -C "${SOURCE_ROOT}/libpng" checkout master
-	git -C "${SOURCE_ROOT}/libpng" pull
-	@echo "${bold}Checkout git to tag ${PNG_VERSION}${normal}"
-	git -C "${SOURCE_ROOT}/libpng" checkout "${PNG_VERSION}" --force
-else
-	@echo "GIT TAG:     ${bold}${PNG_VERSION}${normal}"
-endif
 
 libpng: git ${BUILD_DIR}/libpng/lib/libpng.a
 
 # Check if the source files are presents.
 source-libpng : autogen git ${SOURCE_ROOT}/libpng/configure
 
-${SOURCE_ROOT}/libpng/configure.ac :
-	@echo "${bold}Submodule update…${normal}"
-	cd "${SOURCE_ROOT}" && git submodule update --init
 
 # Autogen
 ${SOURCE_ROOT}/libpng/configure :
@@ -140,7 +128,7 @@ $(makefiles) &:
 	@echo ""
 	@echo "${bold}libpng ${PNG_VERSION} configuration for ${ARCH} platform…${normal}"
 	@mkdir -p "${BUILD_DIR}/libpng/${ARCH}"
-	@cd "${BUILD_DIR}/libpng/${ARCH}" && CFLAGS="${CFLAGS}" LDFLAGS="${LDFLAGS}" CC="/usr/bin/cc -target ${ARCH}-apple-macos" PATH="/opt/homebrew/bin:/usr/local/bin:${PATH}" ${SOURCE_ROOT}/libpng/configure --host=${HOST} --prefix="${BUILD_DIR}/libpng/${ARCH}" --enable-shared=no --enable-static=yes
+	@cd "${BUILD_DIR}/libpng/${ARCH}" && CFLAGS="${CFLAGS}" LDFLAGS="${LDFLAGS}" CC="/usr/bin/cc -target ${ARCH}-apple-macos" PATH="/opt/homebrew/bin:/usr/local/bin:${PATH}" lt_cv_sys_max_cmd_len=65536 ${SOURCE_ROOT}/libpng/configure --host=${HOST} --prefix="${BUILD_DIR}/libpng/${ARCH}" --enable-shared=no --enable-static=yes
 	${MAKE} -C "${BUILD_DIR}/libpng/${ARCH}" -j${N_CPU} clean
 
 # Build the library for a CPU architecture.

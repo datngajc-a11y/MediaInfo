@@ -9,6 +9,8 @@
 import Foundation
 
 @objc public protocol MediaInfoHelperXPCProtocol: MediaInfoSettingsXPCProtocol {
+    // Return first-level visible directories, never the mounted volume roots.
+    func getExternalMonitorPaths(reply: @escaping (NSData?)->Void)
     func getInfo(for item: URL, type: String, withReply reply: @escaping (NSData?)->Void)
     
     func getImageInfo(for item: URL, withReply reply: @escaping (NSData?)->Void)

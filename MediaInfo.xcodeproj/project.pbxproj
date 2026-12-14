@@ -227,7 +227,6 @@
 		83EEC1DE27CFB5DE0029423B /* AnyCodable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83EEC1DC27CFB5DE0029423B /* AnyCodable.swift */; };
 		83EEC1DF27CFB5DE0029423B /* AnyCodable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83EEC1DC27CFB5DE0029423B /* AnyCodable.swift */; };
 		83FAEC4E2754D3F70066188F /* test.obj in Resources */ = {isa = PBXBuildFile; fileRef = 83FAEC4D2754D3F70066188F /* test.obj */; };
-		83FAEC522754D6700066188F /* AppIcon.iconset in Resources */ = {isa = PBXBuildFile; fileRef = 83FAEC512754D6700066188F /* AppIcon.iconset */; };
 		83FAEC5B2754F6CB0066188F /* icon.png in Resources */ = {isa = PBXBuildFile; fileRef = 83FAEC5A2754F6CB0066188F /* icon.png */; };
 		83FAEC6327562B4E0066188F /* libwebp.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 8386E6722502ACD000FD8A46 /* libwebp.a */; };
 /* End PBXBuildFile section */
@@ -2031,7 +2030,6 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 83203D4A24F0556800F8CBC0 /* Build configuration list for PBXNativeTarget "MediaInfoEx" */;
 			buildPhases = (
-				839F907F25040536000ECD6B /* Log Build Settings */,
 				83203D3624F0556500F8CBC0 /* Sources */,
 				83203D3724F0556500F8CBC0 /* Frameworks */,
 				83203D3824F0556500F8CBC0 /* Resources */,
@@ -2060,7 +2058,6 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 83203D5A24F0558200F8CBC0 /* Build configuration list for PBXNativeTarget "MediaInfo Finder Extension" */;
 			buildPhases = (
-				839F9080250408BB000ECD6B /* Log Build Settings */,
 				83203D4D24F0558200F8CBC0 /* Sources */,
 				83203D4E24F0558200F8CBC0 /* Frameworks */,
 				833167412643F39C007DB60C /* Embed XPC Services */,
@@ -2206,7 +2203,6 @@
 				838C2EC027D2AA8E00A8C0E1 /* test.mp4 in Resources */,
 				838E30522653955000F797AD /* test.mp3 in Resources */,
 				83FAEC5B2754F6CB0066188F /* icon.png in Resources */,
-				83FAEC522754D6700066188F /* AppIcon.iconset in Resources */,
 				83203D4524F0556800F8CBC0 /* Main.storyboard in Resources */,
 				83A70FCF26523EFE00C8DB18 /* test.pdf in Resources */,
 				83342CF927933B0800FF3C12 /* test.zip in Resources */,
@@ -2241,42 +2237,6 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		839F907F25040536000ECD6B /* Log Build Settings */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-			);
-			name = "Log Build Settings";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "export\n";
-		};
-		839F9080250408BB000ECD6B /* Log Build Settings */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-			);
-			name = "Log Build Settings";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "export\n";
-		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -2782,6 +2742,7 @@
 				MARKETING_VERSION = 1.7.4;
 				OTHER_CODE_SIGN_FLAGS = "--timestamp";
 				PRODUCT_BUNDLE_IDENTIFIER = org.sbarex.MediaInfo;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				"PROVISIONING_PROFILE_SPECIFIER[sdk=macosx*]" = "";
@@ -2827,6 +2788,7 @@
 				MARKETING_VERSION = 1.7.4;
 				OTHER_CODE_SIGN_FLAGS = "--timestamp";
 				PRODUCT_BUNDLE_IDENTIFIER = org.sbarex.MediaInfo;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				"PROVISIONING_PROFILE_SPECIFIER[sdk=macosx*]" = "";

@@ -1,12 +1,12 @@
 [submodule "ffmpeg"]
 	path = dependencies/ffmpeg
-	url = git://source.ffmpeg.org/ffmpeg.git
+	url = https://github.com/FFmpeg/FFmpeg.git
 [submodule "libwebp"]
 	path = dependencies/libwebp
 	url = https://chromium.googlesource.com/webm/libwebp
 [submodule "libpng"]
 	path = dependencies/libpng
-	url = https://github.com/glennrp/libpng
+	url = https://github.com/pnggroup/libpng
 [submodule "libarchive"]
 	path = dependencies/libarchive
 	url = https://github.com/libarchive/libarchive
@@ -24,4 +24,4 @@
 	url = https://github.com/libjpeg-turbo/libjpeg-turbo
 [submodule "dependencies/xz"]
 	path = dependencies/xz
-	url = https://git.tukaani.org/xz.git
+	url = https://github.com/tukaani-project/xz.git

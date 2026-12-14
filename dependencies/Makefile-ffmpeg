@@ -28,14 +28,14 @@ endif
 ONLY_ACTIVE_ARCH ?= NO
 NATIVE_ARCH ?= $(shell uname -m)
 VALID_ARCHS = x86_64 arm64
-N_CPU = $(shell sysctl -n hw.physicalcpu)
+N_CPU = $(shell sysctl -n hw.physicalcpu 2>/dev/null || echo 6)
 
 unexport INSTALL_DIR
 
 SDK_PATH = $(shell /usr/bin/xcrun --show-sdk-path)
 
-CFLAGS = -I${BUILD_DIR}/libpng/include -Wno-unused-function -Wno-unneeded-internal-declaration -Wno-unused-variable -Wl,-ld_classic -mmacosx-version-min=11
-LDFLAGS = -L${BUILD_DIR}/libpng/lib -L${SDK_PATH}/usr/lib -lz -Wl,-ld_classic
+CFLAGS = -I${BUILD_DIR}/libpng/include -Wno-unused-function -Wno-unneeded-internal-declaration -Wno-unused-variable -mmacosx-version-min=11
+LDFLAGS = -L${BUILD_DIR}/libpng/lib -L${SDK_PATH}/usr/lib -lz
 
 CFLAGS_x86_64 = -target x86_64-apple-macos11
 LDFLAGS_x86_64 = -target x86_64-apple-macos11
@@ -47,11 +47,6 @@ FLAGS =
 FLAGS_x86_64 = 
 FLAGS_arm64 = 
 
-ifeq (, $(shell PATH="/opt/homebrew/bin:/usr/local/bin:${PATH}" which yasm))
-	@echo "${bold}*** WARNING: missing yasm in PATH{normal} ($(PATH))"
-	@echo "${bold}try install yasm with homebrew${normal})
-	FLAGS += --disable-x86asm
-endif
 
 ifeq ($(CONFIGURATION),Debug)
 	CFLAGS_x86_64 += -g
@@ -108,7 +103,7 @@ libpng : ${BUILD_DIR}/libpng/lib/libpng.a
 ${BUILD_DIR}/libpng/lib/libpng.a :
 	@echo ""
 	@echo "${bold}Creating libpng…${normal}"
-	${MAKE} -f Makefile-libpng
+	${MAKE} -f dependencies/Makefile-libpng
 #	$(error "libpng not found on $@ !")
 
 clean:
@@ -122,9 +117,6 @@ ffmpeg: git $(makefiles) $(libraries) headers
 ${BUILD_DIR}/ffmpeg/libavcodec.a : git
 
 # Check if the source files are presents.
-${SOURCE_ROOT}/ffmpeg/configure :
-	@echo "${bold}Submodule update…${normal}"
-	git -C "${SOURCE_ROOT}" submodule update --init
 
 # Set Target-specific variables for arm64
 ${BUILD_DIR}/ffmpeg/arm64/lib/libavcodec.a : FFMPEG_INSTALL_DIR = ${BUILD_DIR}/ffmpeg/arm64
@@ -147,22 +139,13 @@ ${BUILD_DIR}/ffmpeg/x86_64/Makefile : LIB_FLAGS := ${FLAGS} ${FLAGS_x86_64}
 ${BUILD_DIR}/ffmpeg/x86_64/Makefile : ARCH := x86_64
 
 git : ${SOURCE_ROOT}/ffmpeg/configure
-# @echo "check tag…"
-ifneq ($(shell git -C "${SOURCE_ROOT}/ffmpeg" describe --tags | xargs),$(FFMPEG_VERSION))
-	git -C "${SOURCE_ROOT}/ffmpeg" checkout master
-	git -C "${SOURCE_ROOT}/ffmpeg" pull
-	@echo "${bold}Checkout git to tag ${FFMPEG_VERSION}${normal}"
-	git -C "${SOURCE_ROOT}/ffmpeg" checkout "${FFMPEG_VERSION}" --force
-else
-	@echo "GIT TAG:     ${bold}${FFMPEG_VERSION}${normal}"
-endif
 
 # Library configuration for a CPU architecture.
 $(makefiles) :
 	@echo ""
 	@echo "${bold}ffmpeg ${FFMPEG_VERSION} configuration for ${ARCH} platform…${normal}"
 	@mkdir -p "${FFMPEG_INSTALL_DIR}"
-	@cd "${FFMPEG_INSTALL_DIR}" && CFLAGS="${CFLAGS}" LDFLAGS="${LDFLAGS}" CC="/usr/bin/clang -target ${ARCH}-apple-macos" PATH="/opt/homebrew/bin:/usr/local/bin:${PATH}" LIBPNG_CONFIG=${BUILD_DIR}/libpng ${SOURCE_ROOT}/ffmpeg/configure --prefix="${FFMPEG_INSTALL_DIR}" --disable-stripping --enable-gpl --enable-nonfree --enable-version3 --disable-pthreads --disable-indevs --disable-outdevs --disable-network --disable-avdevice --disable-muxers --disable-encoders --disable-bsfs --disable-filters --disable-protocols --enable-muxer=image2 --enable-encoder=png --enable-protocol=file --disable-programs --disable-ffprobe --disable-doc --disable-htmlpages --disable-manpages --disable-podpages --disable-txtpages $(LIB_FLAGS) --arch=$(ARCH) --extra-cflags='-fno-stack-check' --pkg-config-flags=--static --enable-runtime-cpudetect
+	@cd "${FFMPEG_INSTALL_DIR}" && CFLAGS="${CFLAGS}" LDFLAGS="${LDFLAGS}" CC="/usr/bin/clang -target ${ARCH}-apple-macos" PATH="/opt/homebrew/bin:/usr/local/bin:${PATH}" LIBPNG_CONFIG=${BUILD_DIR}/libpng ${SOURCE_ROOT}/ffmpeg/configure --prefix="${FFMPEG_INSTALL_DIR}" --disable-autodetect --enable-zlib --disable-stripping --enable-gpl --enable-nonfree --enable-version3 --disable-pthreads --disable-indevs --disable-outdevs --disable-network --disable-avdevice --disable-muxers --disable-encoders --disable-bsfs --disable-filters --disable-protocols --enable-muxer=image2 --enable-encoder=png --enable-protocol=file --disable-programs --disable-ffprobe --disable-doc --disable-htmlpages --disable-manpages --disable-podpages --disable-txtpages $(LIB_FLAGS) --arch=$(ARCH) --extra-cflags='-fno-stack-check' --pkg-config-flags=--static --enable-runtime-cpudetect
 	${MAKE} -C "${FFMPEG_INSTALL_DIR}" -j${N_CPU} clean
 
 # Build the library for a CPU architecture.

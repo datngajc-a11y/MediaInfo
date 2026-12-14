@@ -1,3 +1,11 @@
+# Native external volume icons
+
+This fork of [sbarex/MediaInfo 1.7.4](https://github.com/sbarex/MediaInfo/tree/1.7.4) changes Finder Sync's automatic external disk monitoring. The XPC helper discovers visible first-level folders under mounted volumes. Finder Sync registers those folders and filters out /Volumes and its direct children in automatic mode. This keeps volume roots out of Finder Sync's registration set to preserve their native icons.
+
+Files directly on a volume root may lack the menu. Discovery skips hidden folders, packages, symbolic links and inaccessible directories. Mount changes trigger a rescan and a timer refreshes the list about once a minute. Manual settings apply when automatic monitoring is off.
+
+Use the [fork build instructions](#build-from-source) below. Upstream downloads and updates do not contain this change.
+
 [![counter](https://img.shields.io/github/downloads/sbarex/mediainfo/latest/total)](https://github.com/sbarex/mediainfo/releases) [![counter](https://img.shields.io/github/downloads/sbarex/mediainfo/total)](https://github.com/sbarex/mediainfo/releases)
 
 [![buy me a coffee](https://img.buymeacoffee.com/button-api/?text=Buy+me+a+coffee&emoji=&slug=sbarex&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff")](https://www.buymeacoffee.com/sbarex)
@@ -1328,16 +1336,23 @@ This is a limitation of the Apple API.
 
 # Build from source
 
-Clone the repository (do not download the source code because break the required git submodule):
+For a local Apple Silicon Release build, use full Xcode (tested with 27.2), its command line tools and Homebrew. Choose a checkout path without spaces. The submodule commits pin the library releases. The Makefiles no longer switch branches or force checkouts.
 
 ```sh
-git clone https://github.com/sbarex/MediaInfo.git 
+brew install autoconf automake libtool cmake nasm pkgconf gettext
+git clone --branch fix/native-volume-icons --recurse-submodules https://github.com/datngajc-a11y/MediaInfo.git MediaInfo-native-icons
+cd MediaInfo-native-icons
+export PATH="$(brew --prefix)/bin:$(brew --prefix gettext)/bin:$PATH"
+xcodebuild -project MediaInfo.xcodeproj -scheme MediaInfo -configuration Release \
+  -destination 'platform=macOS,arch=arm64' -derivedDataPath "$PWD/../MediaInfoDerivedData" \
+  MACOSX_DEPLOYMENT_TARGET=12.0 ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+  CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= "PATH=$PATH" build
+codesign --verify --deep --strict ../MediaInfoDerivedData/Build/Products/Release/MediaInfoEx.app
 ```
 
-Then open the Xcode project, change the signing team and build. First time the build process can be slow due to the compilation of the dependencies libraries.
+The product is MediaInfoEx.app. This command uses ad hoc signing for local use. Distribution requires separate signing and licensing review. For an existing checkout, preserve local submodule edits before running `git submodule sync --recursive` and `git submodule update --init --recursive`.
 
-The required libraries are linked inside the extension and compiled within Xcode, so no others external dependencies are required.
-
+To test, enable the MediaInfo Finder extension in System Settings and automatic external disk monitoring in MediaInfo. Mount a drive and check its icon and the contextual menu for a supported file inside a visible folder. Add another folder and check again after the next refresh.
 
 ### Dependencies
 

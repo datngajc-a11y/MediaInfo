@@ -23,6 +23,18 @@ class HelperWrapper: SettingsService {
     
     static let service: MediaInfoSettingsXPCProtocol? = HelperWrapper.initSettings(connection: HelperWrapper.connection)
     
+    static func getExternalMonitorPaths(reply: @escaping ([String]?)->Void) {
+        let proxy = connection.remoteObjectProxyWithErrorHandler { error in
+            os_log("MediaInfo external folder discovery failed: %{public}@", log: OSLog.helperXPC, type: .error, error.localizedDescription)
+            reply(nil)
+        } as? MediaInfoHelperXPCProtocol
+        guard let service = proxy else { reply(nil); return }
+        service.getExternalMonitorPaths { data in
+            guard let data = data else { reply(nil); return }
+            reply(try? JSONDecoder().decode([String].self, from: Data(referencing: data)))
+        }
+    }
+
     static func getPDFInfo(for url: URL) -> PDFInfo? {
         let pdfInfo: PDFInfo? = Self.getInfoFromService(for: url, type: "pdf")
         return pdfInfo

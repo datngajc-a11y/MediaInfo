@@ -10,6 +10,34 @@ import Cocoa
 import UniformTypeIdentifiers
 
 class MediaInfoHelperXPC: MediaInfoSettingsXPC, MediaInfoHelperXPCProtocol {
+    func getExternalMonitorPaths(reply: @escaping (NSData?)->Void) {
+        let fm = FileManager.default
+        let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey, .isPackageKey, .isHiddenKey]
+        guard let volumes = fm.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) else {
+            reply(nil)
+            return
+        }
+        var paths = Set<String>()
+        for volume in volumes {
+            let components = volume.standardizedFileURL.pathComponents
+            guard components.count == 3, components[1] == "Volumes" else { continue }
+            guard let children = try? fm.contentsOfDirectory(at: volume, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles]) else {
+                continue
+            }
+            for child in children {
+                guard let values = try? child.resourceValues(forKeys: Set(keys)),
+                      values.isDirectory == true, values.isSymbolicLink != true,
+                      values.isPackage != true, values.isHidden != true else { continue }
+                paths.insert(child.standardizedFileURL.path)
+            }
+        }
+        if let data = try? JSONEncoder().encode(paths.sorted()) {
+            reply(data as NSData)
+        } else {
+            reply(nil)
+        }
+    }
+
     func getInfo(for item: URL, type: String, withReply reply: @escaping (NSData?)->Void) {
         switch type {
         case "image":
